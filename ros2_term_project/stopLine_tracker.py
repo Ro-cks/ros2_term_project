@@ -6,6 +6,8 @@ import numpy as np
 class StopLineTracker:
     def __init__(self):
         self.stop_line_detected = False
+        # 디버그용 이미지. 화면 표시는 메인 스레드에서 한다 (콜백 안에서 imshow 하지 않음)
+        self.debug_images = {}
 
     def process(self, img: numpy.ndarray) -> None:
         """
@@ -44,6 +46,5 @@ class StopLineTracker:
         if self.stop_line_detected:
             cv2.putText(img, "Stop Line Detected", (50, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2, cv2.LINE_AA)
 
-        # 이미지 출력
-        cv2.imshow("Stop Line Mask", mask)
-        cv2.waitKey(3)
+        # 디버그 이미지 저장 (dict를 통째로 바꿔서 다른 스레드가 읽어도 안전)
+        self.debug_images = {"Stop Line Mask": mask}

@@ -88,6 +88,29 @@ flowchart LR
 | `lidar_obstacle_avoidance` | 가장 가까운 장애물까지의 거리를 발행 |
 | `teleop_manager` | 박스를 y = -63 ↔ -77 사이에서 왕복시킴 |
 
+### 동시성 구조
+
+`line_follower`는 `MultiThreadedExecutor`와 콜백 그룹 두 개로 동작합니다.
+
+- **영상 그룹:** 카메라 콜백 (영상 처리)
+- **제어 그룹:** 장애물 콜백, 정지선 타이머
+
+두 그룹이 다른 스레드에서 돌기 때문에, 영상 처리 중에도 장애물 메시지를 바로 처리합니다. 판단과 명령 발행은 같은 락 안에서 해서, 정지 명령을 주행 명령이 덮어쓰지 않습니다. OpenCV 창은 메인 스레드에서만 그립니다.
+
+## 지연 시간 벤치마크
+
+Gazebo 없이 가짜 카메라와 LiDAR 데이터를 보내서, 장애물 스캔을 발행한 순간부터 `cmd_demo`에 정지 명령이 나올 때까지의 시간을 잽니다.
+
+```bash
+ros2 launch ros2_term_project latency_benchmark.launch.py executor:=multi
+```
+
+실행기(`single`/`multi`)와 영상 처리 부하(`extra_processing_ms`)를 바꿔 가며 전부 측정하고, 결과를 CSV로 저장합니다.
+
+```bash
+./scripts/run_latency_matrix.sh latency_results.csv 50
+```
+
 ## 주요 파라미터
 
 | 값 | 위치 | 의미 |
@@ -103,9 +126,10 @@ flowchart LR
 
 ```
 ros2_term_project/
-├── launch/car_sim.launch.py   # 전체 시뮬레이션 런치
+├── launch/                    # 시뮬레이션, 벤치마크 런치
 ├── ros2_term_project/         # 노드 소스 코드
 ├── worlds/                    # 월드, 차량·박스 모델, 트랙 텍스처
 ├── models/hill/               # 언덕 모델
+├── scripts/                   # 지연 시간 측정 스크립트
 └── test/                      # 린트 테스트
 ```

@@ -6,6 +6,8 @@ import numpy as np
 class LineTracker:
     def __init__(self):
         self._delta = 0.0
+        # 디버그용 이미지. 화면 표시는 메인 스레드에서 한다 (콜백 안에서 imshow 하지 않음)
+        self.debug_images = {}
 
     @property
     def delta(self):
@@ -70,10 +72,5 @@ class LineTracker:
             err = midpoint_x - w / 2
             self.delta = err
 
-        # 이미지 출력
-        cv2.imshow("Window", img)
-        cv2.imshow("Mask", mask)
-        cv2.waitKey(3)
-
-
-
+        # 디버그 이미지 저장 (dict를 통째로 바꿔서 다른 스레드가 읽어도 안전)
+        self.debug_images = {"Window": img, "Mask": mask}
